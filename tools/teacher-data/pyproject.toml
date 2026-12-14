@@ -1,0 +1,19 @@
+[project]
+name = "suiton-teacher-data"
+version = "0.1.0"
+description = "Offline pilot pipeline for Suiton teacher data (FLUX.1-schnell + FASHN VTON 1.5)."
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = [
+    "diffusers>=0.35.0",
+    "transformers>=4.45.0",
+    "torch>=2.4.0",
+    "accelerate>=0.34.0",
+    "pillow>=10.0.0",
+    "numpy>=1.26.0",
+    # Pinned to the commit read on 2026-12-14. Pulls fashn-human-parser transitively; it is never constructed.
+    "fashn-vton @ git+https://github.com/fashn-AI/fashn-vton-1.5.git@194a30deb69ebf9acc445a13a8695a0d85aa16ea",
+]
+
+[tool.uv]
+package = false
