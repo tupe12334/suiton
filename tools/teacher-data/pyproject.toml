@@ -7,13 +7,26 @@ requires-python = ">=3.10"
 dependencies = [
     "diffusers>=0.35.0",
     "transformers>=4.45.0",
-    "torch>=2.4.0",
     "accelerate>=0.34.0",
-    "pillow>=10.0.0",
-    "numpy>=1.26.0",
-    # Pinned to the commit read on 2026-12-14. Pulls fashn-human-parser transitively; it is never constructed.
-    "fashn-vton @ git+https://github.com/fashn-AI/fashn-vton-1.5.git@194a30deb69ebf9acc445a13a8695a0d85aa16ea",
+    # fashn-vton runtime deps at commit 194a30d, minus fashn-human-parser.
+    "torch>=2.0.0",
+    "torchvision>=0.15.0",
+    "safetensors>=0.3.0",
+    "huggingface_hub>=0.20.0",
+    "pillow>=9.0.0",
+    "numpy>=1.21.0",
+    "opencv-python>=4.5.0",
+    "tqdm>=4.65.0",
+    "einops>=0.6.0",
+    "onnxruntime-gpu>=1.14.0",
+    "matplotlib>=3.5.0",
+    "fashn-vton",
 ]
+
+[tool.uv.sources]
+fashn-vton = { git = "https://github.com/fashn-AI/fashn-vton-1.5.git", rev = "194a30deb69ebf9acc445a13a8695a0d85aa16ea" }
 
 [tool.uv]
 package = false
+# fashn-vton declares fashn-human-parser (non-commercial weights). Drop it; human_parser_stub.py replaces it.
+override-dependencies = ["fashn-human-parser; sys_platform == 'never'"]

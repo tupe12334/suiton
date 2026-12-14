@@ -1,7 +1,11 @@
 import copy
+import importlib
+import importlib.metadata
+import importlib.util
 import json
 import sys
 import tempfile
+import types
 import unittest
 from collections import Counter
 from pathlib import Path
@@ -114,6 +118,44 @@ class PipelineTests(unittest.TestCase):
             with self.assertRaises(models.LicenseError):
                 generate.run(1, self.out, 0, True, "unused")
         self.assertFalse(self.out.exists())
+
+    def test_weights_download_is_pinned_to_revisions(self):
+        fake = types.ModuleType("huggingface_hub")
+        fake.hf_hub_download = mock.Mock()
+        with mock.patch.dict(sys.modules, {"huggingface_hub": fake}):
+            generate.fetch_weights(self.out / "weights")
+        calls = fake.hf_hub_download.call_args_list
+        self.assertEqual(len(calls), 3)
+        for call in calls:
+            repo = call.args[0]
+            self.assertEqual(call.kwargs["revision"], generate.REVISIONS[repo])
+        self.assertEqual(calls[0].kwargs["revision"], "b56146615d758bcdfa0af3083b567c459ac8cde5")
+
+
+class HumanParserStubTests(unittest.TestCase):
+    def test_stub_exports_names_fashn_vton_reads(self):
+        from fashn_human_parser import (BODY_COVERAGE_TO_LABELS, CATEGORY_TO_BODY_COVERAGE,
+                                        FashnHumanParser, IDENTITY_LABELS, LABELS_TO_IDS)
+        self.assertEqual(LABELS_TO_IDS["background"], 0)
+        self.assertEqual(LABELS_TO_IDS["jewelry"], 17)
+        coverage = CATEGORY_TO_BODY_COVERAGE["one-pieces"]
+        for label in BODY_COVERAGE_TO_LABELS[coverage] + list(IDENTITY_LABELS):
+            self.assertIn(label, LABELS_TO_IDS)
+
+    def test_stub_parser_refuses_to_load(self):
+        from fashn_human_parser import FashnHumanParser  # noqa: F401
+        with self.assertRaises(RuntimeError):
+            FashnHumanParser(device="cpu")
+
+    def test_fashn_human_parser_is_not_an_installed_distribution(self):
+        with self.assertRaises(importlib.metadata.PackageNotFoundError):
+            importlib.metadata.distribution("fashn-human-parser")
+
+    @unittest.skipUnless(importlib.util.find_spec("torch") and importlib.util.find_spec("cv2"),
+                         "needs torch and opencv; runs on the GPU machine")
+    def test_fashn_vton_imports_with_stub(self):
+        module = importlib.import_module("fashn_vton")
+        self.assertTrue(hasattr(module, "TryOnPipeline"))
 
 
 if __name__ == "__main__":

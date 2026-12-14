@@ -16,9 +16,13 @@ from pathlib import Path
 
 from PIL import Image
 
+import human_parser_stub
 from designs import design_prompt, sample_design
 from models import check_models
 from people import person_spec
+
+# Must run before any fashn_vton import (RealTryOn imports it lazily).
+human_parser_stub.install()
 
 W, H = 768, 1024
 MODELS_USED = [
@@ -94,6 +98,18 @@ class RealTryOn:
         out = self.pipe(person_image=person, garment_image=garment, category=TRYON_CATEGORY,
                         garment_photo_type="flat-lay", seed=seed, segmentation_free=True)
         return out.images[0]
+
+
+def fetch_weights(weights_dir):
+    """Download the FASHN weights at the pinned revisions. Same files as FASHN's download_weights.py."""
+    from huggingface_hub import hf_hub_download
+    root = Path(weights_dir)
+    dwpose = root / "dwpose"
+    dwpose.mkdir(parents=True, exist_ok=True)
+    hf_hub_download("fashn-ai/fashn-vton-1.5", "model.safetensors",
+                    revision=REVISIONS["fashn-ai/fashn-vton-1.5"], local_dir=root)
+    for name in ("yolox_l.onnx", "dw-ll_ucoco_384.onnx"):
+        hf_hub_download("fashn-ai/DWPose", name, revision=REVISIONS["fashn-ai/DWPose"], local_dir=dwpose)
 
 
 # ---- Hooks for the Rust suiton-pose crate. Pilot returns placeholders. ----
@@ -189,7 +205,11 @@ def run(pilot, out, seed, dry_run, weights_dir):
 
     # Phase 2: FASHN VTON 1.5 try-on targets.
     if todo:
-        tryon = DryTryOn() if dry_run else RealTryOn(weights_dir)
+        if dry_run:
+            tryon = DryTryOn()
+        else:
+            fetch_weights(weights_dir)
+            tryon = RealTryOn(weights_dir)
         for p, d in todo:
             meta = _load_meta(d)
             t0 = time.perf_counter()

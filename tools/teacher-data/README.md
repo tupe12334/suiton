@@ -24,11 +24,17 @@ For each sample the pipeline writes:
 Excluded on purpose: `fashn-ai/fashn-human-parser`. Its README says it inherits the
 NVIDIA SegFormer licence, which is non-commercial.
 
-The pilot never constructs `FashnHumanParser`. `generate.py` replaces it with `NoParser`.
-FASHN reads the parser output only when masking is on. The pilot runs with
-`segmentation_free=True` and flat-lay garments, so masking is off.
-`fashn-vton` still lists `fashn-human-parser` as a dependency, so the package is installed.
-No weights are downloaded for it.
+The package is never installed. `pyproject.toml` installs `fashn-vton` at commit `194a30d` with its
+other runtime dependencies listed explicitly, and drops `fashn-human-parser` with an
+`override-dependencies` marker. `human_parser_stub.py` registers a stub `fashn_human_parser`
+module before `fashn_vton` is imported. The stub exports the label tables FASHN reads
+(copied from upstream commit `f2771f2`) and a `FashnHumanParser` that refuses to load.
+`generate.py` also replaces the parser inside the pipeline with `NoParser`. FASHN reads the parser
+output only when masking is on, and the pilot runs with masking off (`segmentation_free=True`,
+flat-lay garments).
+
+The FASHN weights download uses revision `b561466` (model) and `548b5df` (DWPose), set in
+`fetch_weights()`.
 
 `models.py` holds the allow-list. `generate.py` refuses to start if any model id is not on it.
 
@@ -39,8 +45,7 @@ cd tools/teacher-data
 uv run generate.py --pilot 1000 --out /data/suiton-pilot --weights-dir ./weights
 ```
 
-Download the FASHN weights first with `python scripts/download_weights.py --weights-dir ./weights`
-from the FASHN repo at `194a30d`.
+The FASHN weights are downloaded automatically at the pinned revisions on the first real run.
 
 Dry run (stubs, CPU, seconds):
 
@@ -87,4 +92,5 @@ and `meta.json` lists both under `placeholders`.
 
 - The exact package versions in `pyproject.toml` are lower bounds. Run `uv lock` on the GPU machine.
 - `RealFlux` and `RealTryOn` have never run. Only the dry-run path is tested.
-- The FASHN weights download uses its own `hf_hub_download` without a revision.
+- `uv lock` has not been run. The `override-dependencies` marker has not been checked with uv.
+- `test_fashn_vton_imports_with_stub` is skipped without torch and runs on the GPU machine.
