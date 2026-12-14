@@ -1,0 +1,11 @@
+[package]
+name = "suiton-mesh"
+version = "0.1.0"
+description = "Parametric suit mesh generator with a humanoid skeleton for skinning."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+glam = "0.30"
+suiton-design = { path = "../suiton-design" }

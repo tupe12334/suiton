@@ -1,0 +1,13 @@
+[package]
+name = "suiton-design"
+version = "0.1.0"
+description = "Tailoring model for a men's suit: measurements, garment choices and cloth."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"
