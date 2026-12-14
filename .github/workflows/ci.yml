@@ -1,0 +1,25 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Fetch pose model
+        run: if [ -f scripts/fetch-pose-model.sh ]; then bash scripts/fetch-pose-model.sh; fi
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace -- --include-ignored
+      - name: Build for WebAssembly
+        run: cargo build --workspace --target wasm32-unknown-unknown --release
+        env:
+          RUSTFLAGS: -C target-feature=+simd128
